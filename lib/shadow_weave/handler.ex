@@ -36,7 +36,17 @@ defmodule ShadowWeave.Handler do
   #     |> read_file()
 
   #   %{conv | resp_body: content, status: status}
-  # end
+  #
+
+  def route(%Conn{method: "GET", path: "/shadowfury"} = _conv) do
+    raise "SHADOWFURY!"
+  end
+
+  def route(%Conn{method: "GET", path: "/sleep/" <> time} = conv) do
+    time |> String.to_integer() |> :timer.sleep()
+
+    %{conv | status: 200, resp_body: "THE OWLBEAR IS NOW AWAKE!"}
+  end
 
   def route(%Conn{method: "GET", path: "/owlbears/new"} = conv) do
     {status, content} =
@@ -71,7 +81,6 @@ defmodule ShadowWeave.Handler do
   def route(%Conn{method: "GET", path: "/api/owlbears"} = conv) do
     ApiOwlbearController.index(conv)
   end
-
 
   def route(%Conn{method: "GET", path: "/owlbears/" <> id} = conv) do
     params = Map.put(conv.params, "id", id)
