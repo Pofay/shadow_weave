@@ -7,6 +7,7 @@ defmodule ShadowWeave.Handler do
 
   alias ShadowWeave.OwlbearController
   alias ShadowWeave.Api.OwlbearController, as: ApiOwlbearController
+  alias ShadowWeave.ShadowSight
 
   import ShadowWeave.Plugins, only: [rewrite_path: 1, log: 1, track: 1, emojify: 1]
   import ShadowWeave.Parser, only: [parse: 1]
@@ -37,6 +38,33 @@ defmodule ShadowWeave.Handler do
 
   #   %{conv | resp_body: content, status: status}
   #
+
+  def route(%Conn{method: "GET", path: "/shadowsight"} = conv) do
+    parent = self()
+
+    spawn(fn -> send(parent, {:result, ShadowSight.get_snapshot("eye-1")}) end)
+    spawn(fn -> send(parent, {:result, ShadowSight.get_snapshot("eye-2")}) end)
+    spawn(fn -> send(parent, {:result, ShadowSight.get_snapshot("eye-3")}) end)
+
+    snapshot1 =
+      receive do
+        {:result, snapshot} -> snapshot
+      end
+
+    snapshot2 =
+      receive do
+        {:result, snapshot} -> snapshot
+      end
+
+    snapshot3 =
+      receive do
+        {:result, snapshot} -> snapshot
+      end
+
+    snapshots = [snapshot1, snapshot2, snapshot3]
+
+    %{conv | status: 200, resp_body: inspect(snapshots)}
+  end
 
   def route(%Conn{method: "GET", path: "/shadowfury"} = _conv) do
     raise "SHADOWFURY!"
