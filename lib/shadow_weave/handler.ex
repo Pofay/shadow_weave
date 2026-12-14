@@ -8,6 +8,7 @@ defmodule ShadowWeave.Handler do
   alias ShadowWeave.OwlbearController
   alias ShadowWeave.Api.OwlbearController, as: ApiOwlbearController
   alias ShadowWeave.ShadowSight
+  alias ShadowWeave.Tracker
 
   import ShadowWeave.Plugins, only: [rewrite_path: 1, log: 1, track: 1, emojify: 1]
   import ShadowWeave.Parser, only: [parse: 1]
@@ -40,30 +41,16 @@ defmodule ShadowWeave.Handler do
   #
 
   def route(%Conn{method: "GET", path: "/shadowsight"} = conv) do
-    parent = self()
+    task = Task.async(fn -> Tracker.get_location("bigfoot") end)
 
-    spawn(fn -> send(parent, {:result, ShadowSight.get_snapshot("eye-1")}) end)
-    spawn(fn -> send(parent, {:result, ShadowSight.get_snapshot("eye-2")}) end)
-    spawn(fn -> send(parent, {:result, ShadowSight.get_snapshot("eye-3")}) end)
+    snapshots =
+      ["eye-1", "eye-2", "eye-3"]
+      |> Enum.map(&Task.async(fn -> ShadowSight.get_snapshot(&1) end))
+      |> Enum.map(&Task.await/1)
 
-    snapshot1 =
-      receive do
-        {:result, snapshot} -> snapshot
-      end
+    where_is_bigfoot = Task.await(task)
 
-    snapshot2 =
-      receive do
-        {:result, snapshot} -> snapshot
-      end
-
-    snapshot3 =
-      receive do
-        {:result, snapshot} -> snapshot
-      end
-
-    snapshots = [snapshot1, snapshot2, snapshot3]
-
-    %{conv | status: 200, resp_body: inspect(snapshots)}
+    %{conv | status: 200, resp_body: inspect({snapshots, where_is_bigfoot})}
   end
 
   def route(%Conn{method: "GET", path: "/shadowfury"} = _conv) do
